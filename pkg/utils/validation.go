@@ -11,22 +11,6 @@ import (
 )
 
 // ============================================================================
-// PASSWORD VALIDATION
-// ============================================================================
-
-// ValidatePassword validates the password meets security requirements
-func ValidatePassword(password string) error {
-	if len(password) < 8 {
-		return fmt.Errorf("password must be at least 8 characters long")
-	}
-	if len(password) > 128 {
-		return fmt.Errorf("password must be less than 128 characters")
-	}
-
-	return nil
-}
-
-// ============================================================================
 // DIRECTORY VALIDATION
 // ============================================================================
 

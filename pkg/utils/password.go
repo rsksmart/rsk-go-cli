@@ -8,7 +8,17 @@ import (
 	"golang.org/x/term"
 )
 
-// ReadPassword securely reads a password from stdin.
+func ValidatePassword(password string) error {
+	if len(password) < 8 {
+		return fmt.Errorf("password must be at least 8 characters long")
+	}
+	if len(password) > 128 {
+		return fmt.Errorf("password must be less than 128 characters")
+	}
+
+	return nil
+}
+
 func ReadPassword(prompt string) (string, error) {
 	fmt.Print(prompt)
 	bytePassword, err := term.ReadPassword(int(syscall.Stdin))
@@ -19,28 +29,23 @@ func ReadPassword(prompt string) (string, error) {
 	return strings.TrimSpace(string(bytePassword)), nil
 }
 
-// ReadNewPassword reads a new password with requirements, validation, and confirmation.
 func ReadNewPassword(prompt string) (string, error) {
 	PrintPasswordRequirements()
 
-	// First password entry
 	password, err := ReadPassword(prompt)
 	if err != nil {
 		return "", fmt.Errorf("failed to read password: %w", err)
 	}
 
-	// Validate password meets security requirements
 	if err := ValidatePassword(password); err != nil {
 		return "", fmt.Errorf("password validation failed: %w", err)
 	}
 
-	// Password confirmation
 	confirmPassword, err := ReadPassword("Confirm password: ")
 	if err != nil {
 		return "", fmt.Errorf("failed to read password confirmation: %w", err)
 	}
 
-	// Check if passwords match
 	if password != confirmPassword {
 		return "", fmt.Errorf("passwords do not match")
 	}
@@ -48,7 +53,6 @@ func ReadNewPassword(prompt string) (string, error) {
 	return password, nil
 }
 
-// PrintPasswordRequirements displays the password requirements to the user.
 func PrintPasswordRequirements() {
 	fmt.Println("Password Requirements:")
 	fmt.Println("  • At least 8 characters long")

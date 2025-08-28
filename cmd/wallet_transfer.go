@@ -34,26 +34,23 @@ var walletTransferCmd = &cobra.Command{
 		}
 
 		// 1. Validate destination address
-		if toAddr == "" && toName == "" {
-			log.Fatal("You must provide either --to-address or --to-name flag for the destination.")
+		if err := utils.ValidateWalletIdentifier(toAddr, toName); err != nil {
+			log.Fatal("Destination wallet validation failed: ", err)
 		}
 
 		// 2. Validate amount
-		if transferAmount <= 0 {
-			log.Fatal("Amount must be greater than 0.")
-		}
-		if transferAmount > 1000000 { // Reasonable upper bound
-			log.Fatal("Amount is unreasonably high. Please check your input.")
+		if err := utils.ValidateTransferAmount(transferAmount); err != nil {
+			log.Fatal(err)
 		}
 
 		// 3. Validate gas price
-		if gasPriceGwei > 0 && (gasPriceGwei < 0.1 || gasPriceGwei > 1000000) {
-			log.Fatal("Gas price must be between 0.1 and 1,000,000 Gwei.")
+		if err := utils.ValidateGasPrice(gasPriceGwei); err != nil {
+			log.Fatal(err)
 		}
 
 		// 4. Validate gas limit
-		if gasLimit > 30000000 { // 30M gas limit
-			log.Fatal("Gas limit is unreasonably high.")
+		if err := utils.ValidateGasLimit(gasLimit); err != nil {
+			log.Fatal(err)
 		}
 
 		// 5. Check for self-transfer

@@ -5,9 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"log"
-	"math/big"
 	"os"
-	"regexp"
 	"strings"
 
 	"github.com/rsksmart/rsk-go-cli/pkg/constants"
@@ -16,60 +14,9 @@ import (
 
 	"github.com/ethereum/go-ethereum/accounts/keystore"
 	"github.com/ethereum/go-ethereum/crypto"
+	"github.com/rsksmart/rsk-go-cli/pkg/utils"
 	"github.com/spf13/cobra"
 )
-
-// validatePrivateKey validates the private key format and basic security
-func validatePrivateKey(privateKeyHex string) error {
-	// Remove 0x prefix if present
-	cleanKey := strings.TrimPrefix(privateKeyHex, "0x")
-
-	// Check if it's a valid hex string
-	if len(cleanKey) != 64 {
-		return fmt.Errorf("private key must be exactly 64 hex characters (32 bytes)")
-	}
-
-	// Validate hex format
-	if _, err := hex.DecodeString(cleanKey); err != nil {
-		return fmt.Errorf("private key must be a valid hexadecimal string")
-	}
-
-	// Check for all zeros (extremely weak key)
-	if cleanKey == strings.Repeat("0", 64) {
-		return fmt.Errorf("private key cannot be all zeros")
-	}
-
-	// Check for all ones (extremely weak key)
-	if cleanKey == strings.Repeat("f", 64) {
-		return fmt.Errorf("private key cannot be all ones")
-	}
-
-	return nil
-}
-
-// validatePrivateKeyStrength validates the cryptographic strength of the private key
-func validatePrivateKeyStrength(privateKeyBytes []byte) error {
-	// Check if key is zero
-	zeroKey := make([]byte, 32)
-	if strings.EqualFold(hex.EncodeToString(privateKeyBytes), hex.EncodeToString(zeroKey)) {
-		return fmt.Errorf("private key cannot be zero")
-	}
-
-	// Check if key is too small (less than curve order)
-	keyInt := new(big.Int).SetBytes(privateKeyBytes)
-	curveOrder := crypto.S256().Params().N
-
-	if keyInt.Cmp(big.NewInt(0)) <= 0 || keyInt.Cmp(curveOrder) >= 0 {
-		return fmt.Errorf("private key must be between 1 and the curve order")
-	}
-
-	// Check for known weak keys (very small values)
-	if keyInt.Cmp(big.NewInt(1000)) <= 0 {
-		return fmt.Errorf("private key is too small and may be insecure")
-	}
-
-	return nil
-}
 
 // checkDuplicateAddress checks if a wallet address already exists
 func checkDuplicateAddress(address string) error {
@@ -77,88 +24,6 @@ func checkDuplicateAddress(address string) error {
 	keystorePath, err := keystoreutil.FindKeystoreFile(constants.KeystoreDir, address)
 	if err == nil && keystorePath != "" {
 		return fmt.Errorf("wallet with address %s already exists", address)
-	}
-
-	return nil
-}
-
-// validatePasswordImport validates the password meets security requirements
-func validatePasswordImport(password string) error {
-	if len(password) < 8 {
-		return fmt.Errorf("password must be at least 8 characters long")
-	}
-	if len(password) > 128 {
-		return fmt.Errorf("password must be less than 128 characters")
-	}
-
-	// Check for common weak passwords
-	weakPasswords := []string{"password", "123456", "qwerty", "admin", "letmein"}
-	lowerPassword := strings.ToLower(password)
-	for _, weak := range weakPasswords {
-		if lowerPassword == weak {
-			return fmt.Errorf("password is too common, please choose a stronger password")
-		}
-	}
-
-	return nil
-}
-
-// validateAndCreateDirectoryImport validates and creates the wallet directory
-func validateAndCreateDirectoryImport(dir string) error {
-	// Check if directory exists and has proper permissions
-	if info, err := os.Stat(dir); err == nil {
-		if !info.IsDir() {
-			return fmt.Errorf("path exists but is not a directory: %s", dir)
-		}
-		// Check if directory is writable
-		if info.Mode().Perm()&0200 == 0 {
-			return fmt.Errorf("directory is not writable: %s", dir)
-		}
-	}
-
-	// Create directory with proper permissions
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		return fmt.Errorf("failed to create directory %s: %w", dir, err)
-	}
-
-	return nil
-}
-
-// validateWalletNameImport validates the wallet name format
-func validateWalletNameImport(name string) error {
-	if len(name) < 1 {
-		return fmt.Errorf("wallet name cannot be empty")
-	}
-	if len(name) > 50 {
-		return fmt.Errorf("wallet name must be less than 50 characters")
-	}
-
-	// Check for valid characters (alphanumeric, spaces, hyphens, underscores)
-	validNameRegex := regexp.MustCompile(`^[a-zA-Z0-9\s\-_]+$`)
-	if !validNameRegex.MatchString(name) {
-		return fmt.Errorf("wallet name contains invalid characters. Use only letters, numbers, spaces, hyphens, and underscores")
-	}
-
-	// Check for leading/trailing whitespace
-	if strings.TrimSpace(name) != name {
-		return fmt.Errorf("wallet name cannot start or end with whitespace")
-	}
-
-	return nil
-}
-
-// checkDuplicateNameImport checks if a wallet name already exists
-func checkDuplicateNameImport(name string) error {
-	names, err := walletmeta.GetAllNames()
-	if err != nil {
-		return fmt.Errorf("failed to check for duplicate names: %w", err)
-	}
-
-	// Check if name already exists
-	for _, existingName := range names {
-		if strings.EqualFold(existingName, name) {
-			return fmt.Errorf("wallet name '%s' already exists", name)
-		}
 	}
 
 	return nil
@@ -178,7 +43,7 @@ var walletImportCmd = &cobra.Command{
 		}
 
 		// 2. Validate private key format and security
-		if err := validatePrivateKey(importPrivateKeyHex); err != nil {
+		if err := utils.ValidatePrivateKey(importPrivateKeyHex); err != nil {
 			log.Fatalf("Private key validation failed: %v", err)
 		}
 
@@ -200,7 +65,7 @@ var walletImportCmd = &cobra.Command{
 		}
 
 		// 6. Validate private key is not zero or weak
-		if err := validatePrivateKeyStrength(privateKeyBytes); err != nil {
+		if err := utils.ValidatePrivateKeyStrength(privateKeyBytes); err != nil {
 			log.Fatalf("Private key security validation failed: %v", err)
 		}
 
@@ -220,13 +85,13 @@ var walletImportCmd = &cobra.Command{
 		password = password[:len(password)-1] // Remove newline character
 
 		// Validate password
-		if err := validatePasswordImport(password); err != nil {
+		if err := utils.ValidatePassword(password); err != nil {
 			log.Fatalf("Password validation failed: %v", err)
 		}
 
 		// 9. Validate and create wallet directory
 		walletDir := constants.KeystoreDir
-		if err := validateAndCreateDirectoryImport(walletDir); err != nil {
+		if err := utils.ValidateAndCreateDirectory(walletDir); err != nil {
 			log.Fatalf("Directory validation failed: %v", err)
 		}
 
@@ -256,12 +121,12 @@ var walletImportCmd = &cobra.Command{
 
 		// Validate and set wallet name
 		if name != "" {
-			if err := validateWalletNameImport(name); err != nil {
+			if err := utils.ValidateWalletName(name); err != nil {
 				log.Fatalf("Wallet name validation failed: %v", err)
 			}
 
 			// Check for duplicate names
-			if err := checkDuplicateNameImport(name); err != nil {
+			if err := utils.CheckDuplicateWalletName(name); err != nil {
 				log.Fatalf("Duplicate name check failed: %v", err)
 			}
 

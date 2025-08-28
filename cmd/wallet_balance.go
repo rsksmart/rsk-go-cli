@@ -5,16 +5,10 @@ import (
 	"log"
 	"os"
 
-	"github.com/ethereum/go-ethereum/common"
 	"github.com/rsksmart/rsk-go-cli/pkg/rsk"
 	"github.com/rsksmart/rsk-go-cli/pkg/utils"
 	"github.com/spf13/cobra"
 )
-
-// isValidEthereumAddress validates if a string is a valid Ethereum address format
-func isValidEthereumAddress(address string) bool {
-	return common.IsHexAddress(address)
-}
 
 var balanceAddr string
 var balanceName string
@@ -24,21 +18,21 @@ var walletBalanceCmd = &cobra.Command{
 	Short: "Check the RBTC balance of a wallet",
 	Run: func(cmd *cobra.Command, args []string) {
 		// 1. Validate that at least one identifier is provided
-		if balanceAddr == "" && balanceName == "" {
-			log.Fatal("You must provide either --address or --name flag to check wallet balance.")
+		if err := utils.ValidateWalletIdentifier(balanceAddr, balanceName); err != nil {
+			log.Fatal(err)
 		}
 
 		// 2. Validate address format if provided directly
 		if balanceAddr != "" {
-			if !isValidEthereumAddress(balanceAddr) {
+			if !utils.IsValidEthereumAddress(balanceAddr) {
 				log.Fatalf("Invalid Ethereum address format: %s", balanceAddr)
 			}
 		}
 
 		// 3. Validate name if provided
 		if balanceName != "" {
-			if balanceName == "" || len(balanceName) > 100 {
-				log.Fatal("Wallet name must be between 1 and 100 characters.")
+			if err := utils.ValidateNameLength(balanceName, 1, 100); err != nil {
+				log.Fatal(err)
 			}
 		}
 
@@ -55,7 +49,7 @@ var walletBalanceCmd = &cobra.Command{
 		}
 
 		// 6. Additional validation of resolved address
-		if !isValidEthereumAddress(address) {
+		if !utils.IsValidEthereumAddress(address) {
 			log.Fatalf("Resolved address is not a valid Ethereum address: %s", address)
 		}
 

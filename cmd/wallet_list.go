@@ -4,49 +4,13 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"path/filepath"
 
 	"github.com/ethereum/go-ethereum/accounts/keystore"
 	"github.com/rsksmart/rsk-go-cli/pkg/constants"
+	"github.com/rsksmart/rsk-go-cli/pkg/utils"
 	"github.com/rsksmart/rsk-go-cli/pkg/walletmeta"
 	"github.com/spf13/cobra"
 )
-
-// validateWalletDirectory validates the wallet directory path and permissions
-func validateWalletDirectory(dir string) error {
-	if dir == "" {
-		return fmt.Errorf("wallet directory path is empty")
-	}
-
-	// Check if path is absolute or relative
-	if !filepath.IsAbs(dir) {
-		// Convert to absolute path
-		absPath, err := filepath.Abs(dir)
-		if err != nil {
-			return fmt.Errorf("failed to resolve wallet directory path: %w", err)
-		}
-		dir = absPath
-	}
-
-	// Check if directory exists
-	if info, err := os.Stat(dir); err == nil {
-		if !info.IsDir() {
-			return fmt.Errorf("wallet directory path exists but is not a directory: %s", dir)
-		}
-
-		// Check if directory is readable
-		if info.Mode().Perm()&0400 == 0 {
-			return fmt.Errorf("wallet directory is not readable: %s", dir)
-		}
-	} else if os.IsNotExist(err) {
-		// Directory doesn't exist, which is fine for listing
-		return nil
-	} else {
-		return fmt.Errorf("failed to access wallet directory: %w", err)
-	}
-
-	return nil
-}
 
 var walletListCmd = &cobra.Command{
 	Use:   "list",
@@ -61,7 +25,7 @@ var walletListCmd = &cobra.Command{
 		}
 
 		// 2. Validate and check directory access
-		if err := validateWalletDirectory(walletDir); err != nil {
+		if err := utils.ValidateDirectoryAccess(walletDir); err != nil {
 			log.Fatalf("Wallet directory validation failed: %v", err)
 		}
 

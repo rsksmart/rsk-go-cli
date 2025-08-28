@@ -5,47 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"os"
 
-	"github.com/ethereum/go-ethereum/common"
 	"github.com/rsksmart/rsk-go-cli/pkg/constants"
 	"github.com/rsksmart/rsk-go-cli/pkg/keystoreutil"
 	"github.com/rsksmart/rsk-go-cli/pkg/utils"
 	"github.com/spf13/cobra"
 )
-
-// isValidEthereumAddressExport validates if a string is a valid Ethereum address format
-func isValidEthereumAddressExport(address string) bool {
-	return common.IsHexAddress(address)
-}
-
-// validateKeystoreFile validates that the keystore file exists and is readable
-func validateKeystoreFile(filePath string) error {
-	// Check if file exists
-	if _, err := os.Stat(filePath); os.IsNotExist(err) {
-		return fmt.Errorf("keystore file does not exist: %s", filePath)
-	}
-
-	// Check if file is readable
-	file, err := os.Open(filePath)
-	if err != nil {
-		return fmt.Errorf("keystore file is not readable: %w", err)
-	}
-	defer file.Close()
-
-	// Check file permissions (should be 0600 for security)
-	info, err := file.Stat()
-	if err != nil {
-		return fmt.Errorf("failed to get file info: %w", err)
-	}
-
-	// Check if file is readable by owner only
-	if info.Mode().Perm() != 0600 {
-		return fmt.Errorf("keystore file has insecure permissions: %s", info.Mode().Perm())
-	}
-
-	return nil
-}
 
 var exportAddr string
 var exportName string
@@ -56,21 +21,21 @@ var walletExportCmd = &cobra.Command{
 	Short: "Export a wallet's private key or JSON file",
 	Run: func(cmd *cobra.Command, args []string) {
 		// 1. Validate that at least one identifier is provided
-		if exportAddr == "" && exportName == "" {
-			log.Fatal("You must provide either --address or --name flag to export a wallet.")
+		if err := utils.ValidateWalletIdentifier(exportAddr, exportName); err != nil {
+			log.Fatal(err)
 		}
 
 		// 2. Validate address format if provided directly
 		if exportAddr != "" {
-			if !isValidEthereumAddressExport(exportAddr) {
+			if !utils.IsValidEthereumAddress(exportAddr) {
 				log.Fatalf("Invalid Ethereum address format: %s", exportAddr)
 			}
 		}
 
 		// 3. Validate name if provided
 		if exportName != "" {
-			if exportName == "" || len(exportName) > 100 {
-				log.Fatal("Wallet name must be between 1 and 100 characters.")
+			if err := utils.ValidateNameLength(exportName, 1, 100); err != nil {
+				log.Fatal(err)
 			}
 		}
 
@@ -81,7 +46,7 @@ var walletExportCmd = &cobra.Command{
 		}
 
 		// 5. Additional validation of resolved address
-		if !isValidEthereumAddressExport(address) {
+		if !utils.IsValidEthereumAddress(address) {
 			log.Fatalf("Resolved address is not a valid Ethereum address: %s", address)
 		}
 
@@ -92,7 +57,7 @@ var walletExportCmd = &cobra.Command{
 		}
 
 		// 7. Validate keystore file exists and is readable
-		if err := validateKeystoreFile(keystorePath); err != nil {
+		if err := utils.ValidateKeystoreFile(keystorePath); err != nil {
 			log.Fatalf("Keystore file validation failed: %v", err)
 		}
 

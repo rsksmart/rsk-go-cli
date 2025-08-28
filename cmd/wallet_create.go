@@ -5,98 +5,15 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"regexp"
-	"strings"
 
 	"github.com/rsksmart/rsk-go-cli/pkg/constants"
 	"github.com/rsksmart/rsk-go-cli/pkg/walletmeta"
 
 	"github.com/ethereum/go-ethereum/accounts"
 	"github.com/ethereum/go-ethereum/accounts/keystore"
+	"github.com/rsksmart/rsk-go-cli/pkg/utils"
 	"github.com/spf13/cobra"
 )
-
-// validatePassword validates the password meets security requirements
-func validatePassword(password string) error {
-	if len(password) < 8 {
-		return fmt.Errorf("password must be at least 8 characters long")
-	}
-	if len(password) > 128 {
-		return fmt.Errorf("password must be less than 128 characters")
-	}
-
-	// Check for common weak passwords
-	weakPasswords := []string{"password", "123456", "qwerty", "admin", "letmein"}
-	lowerPassword := strings.ToLower(password)
-	for _, weak := range weakPasswords {
-		if lowerPassword == weak {
-			return fmt.Errorf("password is too common, please choose a stronger password")
-		}
-	}
-
-	return nil
-}
-
-// validateAndCreateDirectory validates and creates the wallet directory
-func validateAndCreateDirectory(dir string) error {
-	// Check if directory exists and has proper permissions
-	if info, err := os.Stat(dir); err == nil {
-		if !info.IsDir() {
-			return fmt.Errorf("path exists but is not a directory: %s", dir)
-		}
-		// Check if directory is writable
-		if info.Mode().Perm()&0200 == 0 {
-			return fmt.Errorf("directory is not writable: %s", dir)
-		}
-	}
-
-	// Create directory with proper permissions
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		return fmt.Errorf("failed to create directory %s: %w", dir, err)
-	}
-
-	return nil
-}
-
-// validateWalletName validates the wallet name format
-func validateWalletName(name string) error {
-	if len(name) < 1 {
-		return fmt.Errorf("wallet name cannot be empty")
-	}
-	if len(name) > 50 {
-		return fmt.Errorf("wallet name must be less than 50 characters")
-	}
-
-	// Check for valid characters (alphanumeric, spaces, hyphens, underscores)
-	validNameRegex := regexp.MustCompile(`^[a-zA-Z0-9\s\-_]+$`)
-	if !validNameRegex.MatchString(name) {
-		return fmt.Errorf("wallet name contains invalid characters. Use only letters, numbers, spaces, hyphens, and underscores")
-	}
-
-	// Check for leading/trailing whitespace
-	if strings.TrimSpace(name) != name {
-		return fmt.Errorf("wallet name cannot start or end with whitespace")
-	}
-
-	return nil
-}
-
-// checkDuplicateName checks if a wallet name already exists
-func checkDuplicateName(name string) error {
-	names, err := walletmeta.GetAllNames()
-	if err != nil {
-		return fmt.Errorf("failed to check for duplicate names: %w", err)
-	}
-
-	// Check if name already exists
-	for _, existingName := range names {
-		if strings.EqualFold(existingName, name) {
-			return fmt.Errorf("wallet name '%s' already exists", name)
-		}
-	}
-
-	return nil
-}
 
 // displayPrivateKey displays the private key for the given account
 func displayPrivateKey(account *accounts.Account, password string) error {
@@ -136,13 +53,13 @@ var walletCreateCmd = &cobra.Command{
 		password = password[:len(password)-1] // Remove newline character
 
 		// Validate password
-		if err := validatePassword(password); err != nil {
+		if err := utils.ValidatePassword(password); err != nil {
 			log.Fatal("Password validation failed: ", err)
 		}
 
 		// 2. Validate and create wallet directory
 		walletDir := constants.KeystoreDir
-		if err := validateAndCreateDirectory(walletDir); err != nil {
+		if err := utils.ValidateAndCreateDirectory(walletDir); err != nil {
 			log.Fatal("Directory validation failed: ", err)
 		}
 
@@ -176,12 +93,12 @@ var walletCreateCmd = &cobra.Command{
 
 		// Validate and set wallet name
 		if name != "" {
-			if err := validateWalletName(name); err != nil {
+			if err := utils.ValidateWalletName(name); err != nil {
 				log.Fatal("Wallet name validation failed: ", err)
 			}
 
 			// Check for duplicate names
-			if err := checkDuplicateName(name); err != nil {
+			if err := utils.CheckDuplicateWalletName(name); err != nil {
 				log.Fatal("Duplicate name check failed: ", err)
 			}
 

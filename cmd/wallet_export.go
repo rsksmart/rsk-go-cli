@@ -20,34 +20,10 @@ var walletExportCmd = &cobra.Command{
 	Use:   "export",
 	Short: "Export a wallet's private key or JSON file",
 	Run: func(cmd *cobra.Command, args []string) {
-		// 1. Validate that at least one identifier is provided
-		if err := utils.ValidateWalletIdentifier(exportAddr, exportName); err != nil {
-			log.Fatal(err)
-		}
 
-		// 2. Validate address format if provided directly
-		if exportAddr != "" {
-			if !utils.IsValidEthereumAddress(exportAddr) {
-				log.Fatalf("Invalid Ethereum address format: %s", exportAddr)
-			}
-		}
-
-		// 3. Validate name if provided
-		if exportName != "" {
-			if err := utils.ValidateNameLength(exportName, 1, 100); err != nil {
-				log.Fatal(err)
-			}
-		}
-
-		// 4. Resolve address and validate result
-		address := utils.ResolveAddressOrName(exportAddr, exportName)
-		if address == "" {
-			log.Fatal("Failed to resolve wallet address. Please check your input.")
-		}
-
-		// 5. Additional validation of resolved address
-		if !utils.IsValidEthereumAddress(address) {
-			log.Fatalf("Resolved address is not a valid Ethereum address: %s", address)
+		address, err := utils.ResolveInputAddress(exportAddr, exportName)
+		if err != nil {
+			log.Fatal("Failed to resolve address: ", err)
 		}
 
 		// 6. Find and validate keystore file
@@ -118,6 +94,4 @@ func init() {
 	walletExportCmd.Flags().StringVarP(&exportName, "name", "n", "", "The name of the wallet to export (required if --address not provided)")
 	walletExportCmd.Flags().BoolVarP(&exportAsJSON, "json", "j", false, "Export the wallet as JSON format instead of plain text")
 
-	// Note: We validate that at least one is provided in the Run function
-	// This allows flexibility for users to use either address or name
 }

@@ -5,35 +5,10 @@ import (
 	"fmt"
 	"math/big"
 	"os"
-	"regexp"
 	"strings"
 
-	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/crypto"
-	"github.com/rsksmart/rsk-go-cli/pkg/walletmeta"
 )
-
-// ============================================================================
-// ADDRESS VALIDATION
-// ============================================================================
-
-// IsValidEthereumAddress validates if a string is a valid Ethereum address format
-func IsValidEthereumAddress(address string) bool {
-	return common.IsHexAddress(address)
-}
-
-// ValidateAddressFormat validates and returns a normalized address
-func ValidateAddressFormat(address string) (string, error) {
-	if address == "" {
-		return "", fmt.Errorf("address cannot be empty")
-	}
-
-	if !IsValidEthereumAddress(address) {
-		return "", fmt.Errorf("invalid Ethereum address format: %s", address)
-	}
-
-	return strings.ToLower(address), nil
-}
 
 // ============================================================================
 // PASSWORD VALIDATION
@@ -46,50 +21,6 @@ func ValidatePassword(password string) error {
 	}
 	if len(password) > 128 {
 		return fmt.Errorf("password must be less than 128 characters")
-	}
-
-	return nil
-}
-
-// ============================================================================
-// WALLET NAME VALIDATION
-// ============================================================================
-
-// ValidateWalletName validates the wallet name format
-func ValidateWalletName(name string) error {
-	if len(name) < 1 {
-		return fmt.Errorf("wallet name cannot be empty")
-	}
-	if len(name) > 50 {
-		return fmt.Errorf("wallet name must be less than 50 characters")
-	}
-
-	// Check for valid characters (alphanumeric, spaces, hyphens, underscores)
-	validNameRegex := regexp.MustCompile(`^[a-zA-Z0-9\s\-_]+$`)
-	if !validNameRegex.MatchString(name) {
-		return fmt.Errorf("wallet name contains invalid characters. Use only letters, numbers, spaces, hyphens, and underscores")
-	}
-
-	// Check for leading/trailing whitespace
-	if strings.TrimSpace(name) != name {
-		return fmt.Errorf("wallet name cannot start or end with whitespace")
-	}
-
-	return nil
-}
-
-// CheckDuplicateWalletName checks if a wallet name already exists
-func CheckDuplicateWalletName(name string) error {
-	names, err := walletmeta.GetAllNames()
-	if err != nil {
-		return fmt.Errorf("failed to check for duplicate names: %w", err)
-	}
-
-	// Check if name already exists (case-insensitive)
-	for _, existingName := range names {
-		if strings.EqualFold(existingName, name) {
-			return fmt.Errorf("wallet name '%s' already exists", name)
-		}
 	}
 
 	return nil
@@ -272,29 +203,6 @@ func ValidateGasPrice(gasPriceGwei float64) error {
 func ValidateGasLimit(gasLimit uint64) error {
 	if gasLimit > 30000000 { // 30M gas limit
 		return fmt.Errorf("gas limit is unreasonably high")
-	}
-	return nil
-}
-
-// ============================================================================
-// INPUT VALIDATION HELPERS
-// ============================================================================
-
-// ValidateWalletIdentifier validates that at least one identifier is provided
-func ValidateWalletIdentifier(address, name string) error {
-	if address == "" && name == "" {
-		return fmt.Errorf("you must provide either address or name")
-	}
-	return nil
-}
-
-// ValidateNameLength validates name length is within reasonable bounds
-func ValidateNameLength(name string, min, max int) error {
-	if len(name) < min {
-		return fmt.Errorf("name must be at least %d characters long", min)
-	}
-	if len(name) > max {
-		return fmt.Errorf("name must be less than %d characters", max)
 	}
 	return nil
 }

@@ -19,34 +19,10 @@ var walletUnlockCmd = &cobra.Command{
 	Use:   "unlock",
 	Short: "Unlock a wallet for signing transactions",
 	Run: func(cmd *cobra.Command, args []string) {
-		// 1. Validate that at least one identifier is provided
-		if err := utils.ValidateWalletIdentifier(unlockAddr, unlockName); err != nil {
-			log.Fatal(err)
-		}
 
-		// 2. Validate address format if provided directly
-		if unlockAddr != "" {
-			if !utils.IsValidEthereumAddress(unlockAddr) {
-				log.Fatalf("Invalid Ethereum address format: %s", unlockAddr)
-			}
-		}
-
-		// 3. Validate name if provided
-		if unlockName != "" {
-			if err := utils.ValidateNameLength(unlockName, 1, 100); err != nil {
-				log.Fatal(err)
-			}
-		}
-
-		// 4. Resolve address and validate result
-		address := utils.ResolveAddressOrName(unlockAddr, unlockName)
-		if address == "" {
-			log.Fatal("Failed to resolve wallet address. Please check your input.")
-		}
-
-		// 5. Additional validation of resolved address
-		if !utils.IsValidEthereumAddress(address) {
-			log.Fatalf("Resolved address is not a valid Ethereum address: %s", address)
+		address, err := utils.ResolveInputAddress(unlockAddr, unlockName)
+		if err != nil {
+			log.Fatal("Failed to resolve address: ", err)
 		}
 
 		// 6. Find and validate keystore file

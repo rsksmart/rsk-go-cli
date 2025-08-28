@@ -28,13 +28,18 @@ var walletTransferCmd = &cobra.Command{
 	Short: "Transfer RBTC from one wallet to another",
 	Run: func(cmd *cobra.Command, args []string) {
 
-		if fromAddr == "" && fromName == "" {
-			log.Fatal("You must provide either --from-address or --from-name flag to transfer funds.")
+		resolvedFrom, err := utils.ResolveInputAddress(fromAddr, fromName)
+		if err != nil {
+			log.Fatal("Failed to resolve source address: ", err)
 		}
 
-		// 1. Validate destination address
-		if err := utils.ValidateWalletIdentifier(toAddr, toName); err != nil {
-			log.Fatal("Destination wallet validation failed: ", err)
+		resolvedTo, err := utils.ResolveInputAddress(toAddr, toName)
+		if err != nil {
+			log.Fatal("Failed to resolve destination address: ", err)
+		}
+
+		if resolvedFrom == resolvedTo {
+			log.Fatal("Source and destination addresses cannot be the same.")
 		}
 
 		// 2. Validate amount
@@ -52,24 +57,9 @@ var walletTransferCmd = &cobra.Command{
 			log.Fatal(err)
 		}
 
-		// 5. Check for self-transfer
-		if fromAddr == toAddr || (fromName != "" && fromName == toName) {
-			log.Fatal("Cannot transfer to the same wallet.")
-		}
-
-		// 6. Validate addresses are different after resolution
-		resolvedFrom := utils.ResolveAddressOrName(fromAddr, fromName)
-		resolvedTo := utils.ResolveAddressOrName(toAddr, toName)
-		if resolvedFrom == resolvedTo {
-			log.Fatal("Source and destination addresses cannot be the same.")
-		}
-
-		address := resolvedFrom
-
-		keystorePath, err := keystoreutil.FindKeystoreFile(constants.KeystoreDir, address)
-
+		keystorePath, err := keystoreutil.FindKeystoreFile(constants.KeystoreDir, resolvedFrom)
 		if err != nil {
-			log.Fatalf("No keystore file found for address %s: %v", address, err)
+			log.Fatalf("No keystore file found for address %s: %v", resolvedFrom, err)
 		}
 
 		password, err := utils.ReadPassword(("Enter the password to unlock the wallet: "))
@@ -85,14 +75,8 @@ var walletTransferCmd = &cobra.Command{
 			log.Fatalf("Failed to decrypt wallet: %v", err)
 		}
 
-		toAddr = resolvedTo
-
-		fmt.Printf("toAddr: %s\n", toAddr)
-
 		fmt.Printf("Transferring %.18f RBTC from %s to %s with gas limit %d and gas price %g Gwei\n",
-			transferAmount, key.Address.Hex(), toAddr, gasLimit, gasPriceGwei)
-
-		// fmt.Printf("Balance for address %s: %s RBTC\n", address, balanceInRBTC.Text('f', 18))
+			transferAmount, key.Address.Hex(), resolvedTo, gasLimit, gasPriceGwei)
 
 		rpcURL := utils.GetRPCURL()
 		client, err := ethclient.Dial(rpcURL)

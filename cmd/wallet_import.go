@@ -76,17 +76,9 @@ var walletImportCmd = &cobra.Command{
 		}
 
 		// 8. Password input and validation
-		reader := bufio.NewReader(os.Stdin)
-		fmt.Print("Enter a password to encrypt your wallet: ")
-		password, err := reader.ReadString('\n')
+		password, err := utils.ReadNewPassword("Enter a password to encrypt your wallet: ")
 		if err != nil {
-			log.Fatalf("Failed to read password: %v", err)
-		}
-		password = password[:len(password)-1] // Remove newline character
-
-		// Validate password
-		if err := utils.ValidatePassword(password); err != nil {
-			log.Fatalf("Password validation failed: %v", err)
+			log.Fatal("Password input failed: ", err)
 		}
 
 		// 9. Validate and create wallet directory
@@ -113,6 +105,7 @@ var walletImportCmd = &cobra.Command{
 
 		// 12. Wallet naming with validation
 		fmt.Print("Enter a name for this wallet (optional): ")
+		reader := bufio.NewReader(os.Stdin)
 		name, err := reader.ReadString('\n')
 		if err != nil {
 			log.Fatalf("Failed to read wallet name: %v", err)

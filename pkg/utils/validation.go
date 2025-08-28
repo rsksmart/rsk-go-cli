@@ -48,15 +48,6 @@ func ValidatePassword(password string) error {
 		return fmt.Errorf("password must be less than 128 characters")
 	}
 
-	// Check for common weak passwords
-	weakPasswords := []string{"password", "123456", "qwerty", "admin", "letmein", "welcome", "monkey", "dragon"}
-	lowerPassword := strings.ToLower(password)
-	for _, weak := range weakPasswords {
-		if lowerPassword == weak {
-			return fmt.Errorf("password is too common, please choose a stronger password")
-		}
-	}
-
 	return nil
 }
 

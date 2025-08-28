@@ -44,17 +44,10 @@ var walletCreateCmd = &cobra.Command{
 		fmt.Println("Creating new wallet...")
 		reader := bufio.NewReader(os.Stdin)
 
-		// 1. Password input and validation
-		fmt.Print("Enter a password to encrypt your wallet: ")
-		password, err := reader.ReadString('\n')
+		// 1. Password input and validation with confirmation
+		password, err := utils.ReadNewPassword("Enter a password to encrypt your wallet: ")
 		if err != nil {
-			log.Fatal("Failed to read password input: ", err)
-		}
-		password = password[:len(password)-1] // Remove newline character
-
-		// Validate password
-		if err := utils.ValidatePassword(password); err != nil {
-			log.Fatal("Password validation failed: ", err)
+			log.Fatal("Password input failed: ", err)
 		}
 
 		// 2. Validate and create wallet directory

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log"
 	"math/big"
-	"os"
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/core/types"
@@ -95,11 +94,7 @@ var walletTransferCmd = &cobra.Command{
 
 		// fmt.Printf("Balance for address %s: %s RBTC\n", address, balanceInRBTC.Text('f', 18))
 
-		rpcURL := os.Getenv("RPC_URL")
-		if rpcURL == "" {
-			log.Fatal("RPC_URL environment variable is not set.")
-		}
-
+		rpcURL := utils.GetRPCURL()
 		client, err := ethclient.Dial(rpcURL)
 		if err != nil {
 			log.Fatalf("Failed to connect to RSK node: %v", err)
@@ -191,5 +186,5 @@ func init() {
 	walletTransferCmd.MarkFlagRequired("amount")
 	// Note: We validate destination in the Run function to allow either to-address or to-name
 
-	rootCmd.AddCommand(walletTransferCmd)
+	walletCmd.AddCommand(walletTransferCmd)
 }

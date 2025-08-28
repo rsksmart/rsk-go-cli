@@ -3,7 +3,6 @@ package cmd
 import (
 	"fmt"
 	"log"
-	"os"
 
 	"github.com/rsksmart/rsk-go-cli/pkg/rsk"
 	"github.com/rsksmart/rsk-go-cli/pkg/utils"
@@ -36,13 +35,7 @@ var walletBalanceCmd = &cobra.Command{
 			}
 		}
 
-		// 4. Validate RPC_URL environment variable
-		rpcURL := os.Getenv("RPC_URL")
-		if rpcURL == "" {
-			log.Fatal("RPC_URL environment variable is not set. Please set it in your .env file.")
-		}
-
-		// 5. Resolve address and validate result
+		// 4. Resolve address and validate result
 		address := utils.ResolveAddressOrName(balanceAddr, balanceName)
 		if address == "" {
 			log.Fatal("Failed to resolve wallet address. Please check your input.")
@@ -79,5 +72,5 @@ func init() {
 	// Note: We validate that at least one is provided in the Run function
 	// This allows flexibility for users to use either address or name
 
-	rootCmd.AddCommand(walletBalanceCmd)
+	walletCmd.AddCommand(walletBalanceCmd)
 }

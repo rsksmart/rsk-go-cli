@@ -3,18 +3,18 @@ package rsk
 import (
 	"context"
 	"errors"
-	"os"
 	"time"
 
 	"math/big"
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/ethclient"
+	"github.com/rsksmart/rsk-go-cli/pkg/utils"
 )
 
 // GetBalance returns the balance (in wei) for the given address.
 func GetBalance(address string) (*big.Int, error) {
-	rpcURL := os.Getenv("RPC_URL")
+	rpcURL := utils.GetRPCURL()
 	if rpcURL == "" {
 		return nil, errors.New("RPC_URL environment variable is not set")
 	}

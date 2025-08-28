@@ -4,9 +4,12 @@ Copyright © 2025 Rootstock Labs
 package cmd
 
 import (
+	"fmt"
+	"log"
 	"os"
 
 	"github.com/rsksmart/rsk-go-cli/internal/version"
+	"github.com/rsksmart/rsk-go-cli/pkg/utils"
 	"github.com/spf13/cobra"
 )
 
@@ -21,6 +24,37 @@ and perform various blockchain operations on the RSK network.
 		DisableDefaultCmd: true,
 	},
 	Version: version.Version,
+	PersistentPreRun: func(cmd *cobra.Command, args []string) {
+		// Validate environment variables before any command runs
+		if err := validateEnvironmentAtStartup(); err != nil {
+			log.Fatal(err)
+		}
+	},
+}
+
+// validateEnvironmentAtStartup validates all required environment variables
+func validateEnvironmentAtStartup() error {
+	// Skip validation for help and version commands
+	if len(os.Args) > 1 {
+		arg := os.Args[1]
+		if arg == "help" || arg == "--help" || arg == "-h" || arg == "version" || arg == "--version" || arg == "-v" {
+			return nil
+		}
+	}
+
+	// Validate environment
+	config, err := utils.ValidateEnvironment()
+	if err != nil {
+		return fmt.Errorf("Environment validation failed:\n%s", err)
+	}
+
+	// Log successful validation (optional, for debugging)
+	if os.Getenv("DEBUG") == "true" {
+		fmt.Printf("✅ Environment validated successfully\n")
+		fmt.Printf("   RPC_URL: %s\n", config.RPCURL)
+	}
+
+	return nil
 }
 
 // Execute adds all child commands to the root command and sets flags appropriately.

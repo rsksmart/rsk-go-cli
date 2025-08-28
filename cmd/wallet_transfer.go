@@ -186,5 +186,5 @@ func init() {
 	walletTransferCmd.MarkFlagRequired("amount")
 	// Note: We validate destination in the Run function to allow either to-address or to-name
 
-	walletCmd.AddCommand(walletTransferCmd)
+	rootCmd.AddCommand(walletTransferCmd)
 }

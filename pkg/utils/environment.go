@@ -59,7 +59,7 @@ func ValidateEnvironment() (*EnvironmentConfig, error) {
 		errorMsgs = append(errorMsgs, "Example .env file:")
 		errorMsgs = append(errorMsgs, "RPC_URL=https://public-node.testnet.rsk.co")
 
-		return nil, fmt.Errorf(strings.Join(errorMsgs, "\n"))
+		return nil, fmt.Errorf("environment validation failed:\n%s", strings.Join(errorMsgs, "\n"))
 	}
 
 	return &config, nil

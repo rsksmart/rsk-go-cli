@@ -45,7 +45,7 @@ func validateEnvironmentAtStartup() error {
 	// Validate environment
 	config, err := utils.ValidateEnvironment()
 	if err != nil {
-		return fmt.Errorf("Environment validation failed:\n%s", err)
+		return fmt.Errorf("environment validation failed:\n%s", err)
 	}
 
 	// Log successful validation (optional, for debugging)

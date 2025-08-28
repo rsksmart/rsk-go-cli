@@ -19,6 +19,7 @@ import (
 var fromAddr string
 var fromName string
 var toAddr string
+var toName string
 var transferAmount float64
 var gasLimit uint64
 var gasPriceGwei float64
@@ -32,7 +33,42 @@ var walletTransferCmd = &cobra.Command{
 			log.Fatal("You must provide either --from-address or --from-name flag to transfer funds.")
 		}
 
-		address := utils.ResolveAddressOrName(fromAddr, fromName)
+		// 1. Validate destination address
+		if toAddr == "" && toName == "" {
+			log.Fatal("You must provide either --to-address or --to-name flag for the destination.")
+		}
+
+		// 2. Validate amount
+		if transferAmount <= 0 {
+			log.Fatal("Amount must be greater than 0.")
+		}
+		if transferAmount > 1000000 { // Reasonable upper bound
+			log.Fatal("Amount is unreasonably high. Please check your input.")
+		}
+
+		// 3. Validate gas price
+		if gasPriceGwei > 0 && (gasPriceGwei < 0.1 || gasPriceGwei > 1000000) {
+			log.Fatal("Gas price must be between 0.1 and 1,000,000 Gwei.")
+		}
+
+		// 4. Validate gas limit
+		if gasLimit > 30000000 { // 30M gas limit
+			log.Fatal("Gas limit is unreasonably high.")
+		}
+
+		// 5. Check for self-transfer
+		if fromAddr == toAddr || (fromName != "" && fromName == toName) {
+			log.Fatal("Cannot transfer to the same wallet.")
+		}
+
+		// 6. Validate addresses are different after resolution
+		resolvedFrom := utils.ResolveAddressOrName(fromAddr, fromName)
+		resolvedTo := utils.ResolveAddressOrName(toAddr, toName)
+		if resolvedFrom == resolvedTo {
+			log.Fatal("Source and destination addresses cannot be the same.")
+		}
+
+		address := resolvedFrom
 
 		keystorePath, err := keystoreutil.FindKeystoreFile(constants.KeystoreDir, address)
 
@@ -40,12 +76,22 @@ var walletTransferCmd = &cobra.Command{
 			log.Fatalf("No keystore file found for address %s: %v", address, err)
 		}
 
-		password, _ := utils.ReadPassword(("Enter the password to unlock the wallet: "))
+		password, err := utils.ReadPassword(("Enter the password to unlock the wallet: "))
+		if err != nil {
+			log.Fatalf("Failed to read password: %v", err)
+		}
+		if password == "" {
+			log.Fatal("Password cannot be empty.")
+		}
 
 		key, err := keystoreutil.DecryptKeyFromFile(keystorePath, password)
 		if err != nil {
 			log.Fatalf("Failed to decrypt wallet: %v", err)
 		}
+
+		toAddr = resolvedTo
+
+		fmt.Printf("toAddr: %s\n", toAddr)
 
 		fmt.Printf("Transferring %.18f RBTC from %s to %s with gas limit %d and gas price %g Gwei\n",
 			transferAmount, key.Address.Hex(), toAddr, gasLimit, gasPriceGwei)
@@ -63,7 +109,27 @@ var walletTransferCmd = &cobra.Command{
 		}
 		defer client.Close()
 
+		// 7. Check balance before proceeding
+		balance, err := client.BalanceAt(context.Background(), key.Address, nil)
+		if err != nil {
+			log.Fatalf("Failed to get wallet balance: %v", err)
+		}
+
 		amountWei := utils.RBTCToWei(transferAmount)
+
+		// Estimate gas cost
+		var estimatedGasCost *big.Int
+		if gasPriceGwei > 0 {
+			estimatedGasCost = big.NewInt(int64(gasPriceGwei * 1e9 * float64(gasLimit)))
+		} else {
+			// We'll get the actual gas price later, but estimate with a reasonable value
+			estimatedGasCost = big.NewInt(20 * 1e9 * int64(gasLimit)) // 20 Gwei estimate
+		}
+
+		totalCost := new(big.Int).Add(amountWei, estimatedGasCost)
+		if balance.Cmp(totalCost) < 0 {
+			log.Fatalf("Insufficient balance. Required: %s wei, Available: %s wei", totalCost.String(), balance.String())
+		}
 
 		ctx := context.Background()
 		nonce, err := client.PendingNonceAt(ctx, key.Address)
@@ -73,6 +139,10 @@ var walletTransferCmd = &cobra.Command{
 
 		var gasPrice *big.Int
 		if gasPriceGwei > 0 {
+			// Additional validation to prevent overflow
+			if gasPriceGwei > 1e12 { // 1,000,000 Gwei = 1 ETH
+				log.Fatal("Gas price is unreasonably high and could cause overflow.")
+			}
 			gasPrice = big.NewInt(int64(gasPriceGwei * 1e9)) // Convert Gwei to wei
 		} else {
 			gasPrice, err = client.SuggestGasPrice(ctx)
@@ -114,12 +184,15 @@ var walletTransferCmd = &cobra.Command{
 func init() {
 	walletTransferCmd.Flags().StringVarP(&fromAddr, "from-address", "f", "", "Wallet address to transfer from")
 	walletTransferCmd.Flags().StringVarP(&fromName, "from-name", "n", "", "Wallet address name to transfer from")
-	walletTransferCmd.Flags().StringVarP(&toAddr, "to-address", "t", "", "Wallet address to transfer to")
+	walletTransferCmd.Flags().StringVarP(&toAddr, "to-address", "t", "", "Wallet address to transfer to (required)")
+	walletTransferCmd.Flags().StringVarP(&toName, "to-name", "m", "", "Wallet address name to transfer to")
 	walletTransferCmd.Flags().Float64Var(&transferAmount, "amount", 0, "Amount to send in RBTC (required)")
-	walletTransferCmd.Flags().Uint64VarP(&gasLimit, "gas-limit", "g", 21000, "Optional gas limit (default 21000")
+	walletTransferCmd.Flags().Uint64VarP(&gasLimit, "gas-limit", "g", 21000, "Optional gas limit (default 21000)")
 	walletTransferCmd.Flags().Float64Var(&gasPriceGwei, "gas-price", 0, "Gas price in Gwei (optional)")
-	walletTransferCmd.MarkFlagRequired("to-address")
+
+	// Mark required flags
 	walletTransferCmd.MarkFlagRequired("amount")
+	// Note: We validate destination in the Run function to allow either to-address or to-name
 
 	rootCmd.AddCommand(walletTransferCmd)
 }

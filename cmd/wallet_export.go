@@ -87,7 +87,7 @@ var walletExportCmd = &cobra.Command{
 		fmt.Println("   Anyone with access to this private key can control your wallet.")
 		fmt.Println()
 
-		privateKeyHex := hex.EncodeToString(key.PrivateKey.D.Bytes())
+		privateKeyHex := "0x" + hex.EncodeToString(key.PrivateKey.D.Bytes())
 
 		// 12. Export in requested format with validation
 		if exportAsJSON {

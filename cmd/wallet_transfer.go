@@ -42,17 +42,14 @@ var walletTransferCmd = &cobra.Command{
 			log.Fatal("Source and destination addresses cannot be the same.")
 		}
 
-		// 2. Validate amount
 		if err := utils.ValidateTransferAmount(transferAmount); err != nil {
 			log.Fatal(err)
 		}
 
-		// 3. Validate gas price
 		if err := utils.ValidateGasPrice(gasPriceGwei); err != nil {
 			log.Fatal(err)
 		}
 
-		// 4. Validate gas limit
 		if err := utils.ValidateGasLimit(gasLimit); err != nil {
 			log.Fatal(err)
 		}
@@ -85,7 +82,6 @@ var walletTransferCmd = &cobra.Command{
 		}
 		defer client.Close()
 
-		// 7. Check balance before proceeding
 		balance, err := client.BalanceAt(context.Background(), key.Address, nil)
 		if err != nil {
 			log.Fatalf("Failed to get wallet balance: %v", err)
@@ -93,33 +89,24 @@ var walletTransferCmd = &cobra.Command{
 
 		amountWei := utils.RBTCToWei(transferAmount)
 
-		// Estimate gas cost
-		var estimatedGasCost *big.Int
-		if gasPriceGwei > 0 {
-			estimatedGasCost = big.NewInt(int64(gasPriceGwei * 1e9 * float64(gasLimit)))
-		} else {
-			// We'll get the actual gas price later, but estimate with a reasonable value
-			estimatedGasCost = big.NewInt(20 * 1e9 * int64(gasLimit)) // 20 Gwei estimate
-		}
+		balanceInRBTC := utils.WeiToRBTC(balance)
+		fmt.Printf("Balance: %s RBTC\n", balanceInRBTC.Text('f', 18))
 
-		totalCost := new(big.Int).Add(amountWei, estimatedGasCost)
-		if balance.Cmp(totalCost) < 0 {
-			log.Fatalf("Insufficient balance. Required: %s wei, Available: %s wei", totalCost.String(), balance.String())
-		}
+		amountInRBTC := utils.WeiToRBTC(amountWei)
+		fmt.Printf("Amount: %s RBTC\n", amountInRBTC.Text('f', 18))
 
 		ctx := context.Background()
-		nonce, err := client.PendingNonceAt(ctx, key.Address)
-		if err != nil {
-			log.Fatalf("Failed to get nonce: %v", err)
+
+		var actualGasLimit uint64
+		if gasLimit == 0 {
+			actualGasLimit = 21000
+		} else {
+			actualGasLimit = gasLimit
 		}
 
 		var gasPrice *big.Int
 		if gasPriceGwei > 0 {
-			// Additional validation to prevent overflow
-			if gasPriceGwei > 1e12 { // 1,000,000 Gwei = 1 ETH
-				log.Fatal("Gas price is unreasonably high and could cause overflow.")
-			}
-			gasPrice = big.NewInt(int64(gasPriceGwei * 1e9)) // Convert Gwei to wei
+			gasPrice = big.NewInt(int64(gasPriceGwei * 1e9))
 		} else {
 			gasPrice, err = client.SuggestGasPrice(ctx)
 			if err != nil {
@@ -127,15 +114,28 @@ var walletTransferCmd = &cobra.Command{
 			}
 		}
 
-		if gasLimit == 0 {
-			gasLimit = 21000 // Default gas limit for a simple transfer
+		estimatedGasCost := new(big.Int).Mul(gasPrice, big.NewInt(int64(actualGasLimit)))
+		estimatedGasCostInRBTC := utils.WeiToRBTC(estimatedGasCost)
+		fmt.Printf("Estimated gas cost: %s RBTC\n", estimatedGasCostInRBTC.Text('f', 18))
+
+		totalCost := new(big.Int).Add(amountWei, estimatedGasCost)
+		totalCostInRBTC := utils.WeiToRBTC(totalCost)
+		fmt.Printf("Total cost: %s RBTC\n", totalCostInRBTC.Text('f', 18))
+
+		if balance.Cmp(totalCost) < 0 {
+			log.Fatalf("Insufficient balance. Required: %s wei, Available: %s wei", totalCost.String(), balance.String())
+		}
+
+		nonce, err := client.PendingNonceAt(ctx, key.Address)
+		if err != nil {
+			log.Fatalf("Failed to get nonce: %v", err)
 		}
 
 		tx := types.NewTransaction(
 			nonce,
-			common.HexToAddress(toAddr),
+			common.HexToAddress(resolvedTo),
 			amountWei,
-			gasLimit,
+			actualGasLimit,
 			gasPrice,
 			nil)
 
@@ -166,9 +166,7 @@ func init() {
 	walletTransferCmd.Flags().Uint64VarP(&gasLimit, "gas-limit", "g", 21000, "Optional gas limit (default 21000)")
 	walletTransferCmd.Flags().Float64Var(&gasPriceGwei, "gas-price", 0, "Gas price in Gwei (optional)")
 
-	// Mark required flags
 	walletTransferCmd.MarkFlagRequired("amount")
-	// Note: We validate destination in the Run function to allow either to-address or to-name
 
 	rootCmd.AddCommand(walletTransferCmd)
 }

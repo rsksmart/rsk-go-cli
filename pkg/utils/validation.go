@@ -174,11 +174,8 @@ func ValidateTransferAmount(amount float64) error {
 
 // ValidateGasPrice validates gas price is reasonable
 func ValidateGasPrice(gasPriceGwei float64) error {
-	if gasPriceGwei > 0 && (gasPriceGwei < 0.1 || gasPriceGwei > 1000000) {
-		return fmt.Errorf("gas price must be between 0.1 and 1,000,000 Gwei")
-	}
-	if gasPriceGwei > 1e12 { // 1,000,000 Gwei = 1 ETH
-		return fmt.Errorf("gas price is unreasonably high and could cause overflow")
+	if gasPriceGwei > 0 && (gasPriceGwei < 0.0001 || gasPriceGwei > 0.1) {
+		return fmt.Errorf("gas price must be between 0.0001 and 0.1 Gwei")
 	}
 	return nil
 }

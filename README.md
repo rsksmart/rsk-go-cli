@@ -11,14 +11,11 @@ This tool provides comprehensive functionality to connect to an Ethereum-compati
 - **Create Wallet**: Generate new wallets with password protection
 - **Import Wallet**: Import existing wallets using private keys
 - **List Wallets**: View all available wallets with optional names
-- **Export Wallet**: Export wallet information
-- **Unlock Wallet**: Securely unlock wallets for transactions
-- **Wallet Naming**: Assign custom names to wallets for easier identification
+- **Export Wallet**: Export wallet information to the console
+- **Check Balance**: Query RBTC balance for any wallet address
 
 ### Transaction Operations
-- **Check Balance**: Query RBTC balance for any wallet address
 - **Send Transactions**: Transfer RBTC between wallets with configurable gas settings
-- **Gas Management**: Set custom gas limits and gas prices for transactions
 
 ### Security Features
 - **Password Protection**: All wallets are encrypted with user-defined passwords
@@ -136,13 +133,16 @@ Create with private key display:
 #### Transfer RBTC
 ```bash
 # Basic transfer
-./rsk-go-cli wallet transfer --from-address 0xFROM_ADDRESS --to-address 0xTO_ADDRESS --amount 0.1
+./rsk-go-cli transfer --from-address 0xFROM_ADDRESS --to-address 0xTO_ADDRESS --amount 0.1
 
 # Transfer with custom gas settings
-./rsk-go-cli wallet transfer --from-address 0xFROM_ADDRESS --to-address 0xTO_ADDRESS --amount 0.1 --gas-limit 50000 --gas-price 20
+./rsk-go-cli transfer --from-address 0xFROM_ADDRESS --to-address 0xTO_ADDRESS --amount 0.1 --gas-limit 50000 --gas-price 0.001
 
 # Transfer using wallet names
-./rsk-go-cli wallet transfer --from-name "My Wallet" --to-address 0xTO_ADDRESS --amount 0.1
+./rsk-go-cli transfer --from-name "My Wallet" --to-address 0xTO_ADDRESS --amount 0.1
+
+# Transfer with automatic gas price (recommended)
+./rsk-go-cli transfer --from-address 0xFROM_ADDRESS --to-address 0xTO_ADDRESS --amount 0.1
 ```
 
 ### Command Options
@@ -150,10 +150,11 @@ Create with private key display:
 #### Transfer Command Options
 - `--from-address` or `-f`: Source wallet address
 - `--from-name` or `-n`: Source wallet name
-- `--to-address` or `-t`: Destination wallet address (required)
+- `--to-address` or `-t`: Destination wallet address
+- `--to-name`or `-m`: Destination wallet name
 - `--amount`: Amount to send in RBTC (required)
-- `--gas-limit` or `-g`: Gas limit (default: 21000)
-- `--gas-price`: Gas price in Gwei (optional, uses network suggestion if not specified)
+- `--gas-limit` or `-g`: Gas limit (default: 21000 for simple transfers)
+- `--gas-price`: Gas price in Gwei (optional, automatically uses network-suggested price if not specified). Gas price must be between 0.0001 and 0.1 Gwei.
 
 #### Balance Command Options
 - `--address` or `-a`: Wallet address to check
@@ -171,30 +172,36 @@ go test ./...
 make lint
 ```
 
-### Project Structure
-```
-rsk-go-cli/
-├── cmd/                    # CLI commands
-│   ├── root.go            # Root command
-│   ├── wallet.go          # Wallet command group
-│   ├── wallet_create.go   # Create wallet command
-│   ├── wallet_import.go   # Import wallet command
-│   ├── wallet_list.go     # List wallets command
-│   ├── wallet_balance.go  # Check balance command
-│   ├── wallet_transfer.go # Transfer command
-│   ├── wallet_export.go   # Export wallet command
-│   └── wallet_unlock.go   # Unlock wallet command
-├── pkg/                   # Package libraries
-│   ├── constants/         # Application constants
-│   ├── keystoreutil/      # Keystore utilities
-│   ├── rsk/              # RSK blockchain interaction
-│   ├── rskclient/        # RSK client implementation
-│   ├── utils/            # Utility functions
-│   └── walletmeta/       # Wallet metadata management
-├── main.go               # Application entry point
-├── go.mod               # Go module file
-├── Makefile             # Build and development tasks
-└── README.md            # This file
+
+## Gas Management
+
+The CLI provides intelligent gas handling for transactions:
+
+### **Gas Limit**
+- **Default**: 21,000 gas units (standard for simple RBTC transfers)
+- **Custom**: Set your own gas limit using `--gas-limit` flag
+- **When to adjust**: Increase for complex transactions, smart contract interactions, or when you need more computational resources
+
+### **Gas Price**
+- **Automatic (Recommended)**: When `--gas-price` is not specified, the CLI automatically fetches the network's suggested gas price using `eth_gasPrice`
+- **Manual**: Set your own gas price in Gwei using `--gas-price` flag
+- **Network Optimization**: Automatic gas pricing ensures your transactions are processed efficiently without overpaying
+
+### **Gas Cost Calculation**
+- **Real-time Estimation**: Shows estimated gas cost in RBTC before transaction execution
+- **Total Cost Display**: Displays the complete transaction cost (transfer amount + gas fees)
+- **Balance Validation**: Automatically checks if you have sufficient balance to cover both the transfer amount and gas fees
+
+### **Example Gas Scenarios**
+```bash
+# Let the network decide gas price (recommended for most users)
+./rsk-go-cli wallet transfer --from-address 0x... --to-address 0x... --amount 0.1
+
+# Set custom gas price (advanced users who want to control transaction priority)
+./rsk-go-cli wallet transfer --from-address 0x... --to-address 0x... --amount 0.1 --gas-price 0.001
+
+# Set custom gas limit for complex transactions
+./rsk-go-cli wallet transfer --from-address 0x... --to-address 0x... --amount 0.1 --gas-limit 22000
 ```
 
 ## Security Considerations
@@ -204,6 +211,7 @@ rsk-go-cli/
 - **Network Security**: Ensure you're connecting to legitimate Rootstock RPC endpoints
 - **File Permissions**: The application creates a `.rsk-go-cli` directory in your home folder with restricted permissions
 
+
 ## Troubleshooting
 
 ### Common Issues
@@ -212,6 +220,7 @@ rsk-go-cli/
 2. **Connection errors**: Verify your RPC endpoint is accessible and correct
 3. **Permission errors**: Check that the application has write permissions to your home directory
 4. **Wallet not found**: Ensure the wallet address or name is correct
+5. **Gas estimation failures**: If automatic gas pricing fails, try specifying `--gas-price` manually
 
 ### Getting Help
 

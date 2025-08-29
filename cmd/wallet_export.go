@@ -18,7 +18,7 @@ var exportAsJSON bool
 
 var walletExportCmd = &cobra.Command{
 	Use:   "export",
-	Short: "Export a wallet's private key or JSON file",
+	Short: "Export a wallet's private key as plain text or JSON format printed to the console",
 	Run: func(cmd *cobra.Command, args []string) {
 
 		address, err := utils.ResolveInputAddress(exportAddr, exportName)

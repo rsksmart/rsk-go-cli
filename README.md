@@ -11,7 +11,7 @@ This tool provides comprehensive functionality to connect to an Ethereum-compati
 - **Create Wallet**: Generate new wallets with password protection
 - **Import Wallet**: Import existing wallets using private keys
 - **List Wallets**: View all available wallets with optional names
-- **Export Wallet**: Export wallet information to the console
+- **Export Wallet**: Export wallet private key to the console
 - **Check Balance**: Query RBTC balance for any wallet address
 
 ### Transaction Operations
@@ -114,6 +114,15 @@ Create with private key display:
 #### Import Existing Wallet
 ```bash
 ./rsk-go-cli wallet import --private-key 0xYOUR_PRIVATE_KEY
+```
+
+#### Import Wallet Private Key to Console
+```bash
+./rsk-go-cli wallet export -j --name "My Wallet"
+```
+
+```bash
+./rsk-go-cli wallet export -j --address 0xWALLET_ADDRESS
 ```
 
 #### List All Wallets

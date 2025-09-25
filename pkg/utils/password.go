@@ -2,6 +2,7 @@ package utils
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"syscall"
 
@@ -14,6 +15,26 @@ func ValidatePassword(password string) error {
 	}
 	if len(password) > 128 {
 		return fmt.Errorf("password must be less than 128 characters")
+	}
+
+	hasUpper, _ := regexp.MatchString(`[A-Z]`, password)
+	if !hasUpper {
+		return fmt.Errorf("password must contain at least one uppercase letter")
+	}
+
+	hasLower, _ := regexp.MatchString(`[a-z]`, password)
+	if !hasLower {
+		return fmt.Errorf("password must contain at least one lowercase letter")
+	}
+
+	hasNumber, _ := regexp.MatchString(`[0-9]`, password)
+	if !hasNumber {
+		return fmt.Errorf("password must contain at least one number")
+	}
+
+	hasSpecial, _ := regexp.MatchString(`[^A-Za-z0-9]`, password)
+	if !hasSpecial {
+		return fmt.Errorf("password must contain at least one special character (!@#$%%^&*()_+-=[]{}|;':\",./<>?~`)")
 	}
 
 	return nil
@@ -57,5 +78,9 @@ func PrintPasswordRequirements() {
 	fmt.Println("Password Requirements:")
 	fmt.Println("  • At least 8 characters long")
 	fmt.Println("  • Less than 128 characters")
+	fmt.Println("  • Must contain uppercase letters (A-Z)")
+	fmt.Println("  • Must contain lowercase letters (a-z)")
+	fmt.Println("  • Must contain numbers (0-9)")
+	fmt.Println("  • Must contain special characters (!@#$%^&*()_+-=[]{}|;':\",./<>?~`)")
 	fmt.Println()
 }

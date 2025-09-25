@@ -116,8 +116,9 @@ Create with private key display:
 
 #### Import Existing Wallet
 ```bash
-./rsk-go-cli wallet import --private-key 0xYOUR_PRIVATE_KEY
+./rsk-go-cli wallet import
 ```
+The command will prompt you to securely enter your private key. The input will not be displayed on screen for security.
 
 #### Import Wallet Private Key to Console
 ```bash

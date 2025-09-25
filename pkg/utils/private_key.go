@@ -8,7 +8,6 @@ import (
 	"golang.org/x/term"
 )
 
-// ReadPrivateKey securely reads a private key from user input without echoing to terminal
 func ReadPrivateKey(prompt string) (string, error) {
 	fmt.Print(prompt)
 	bytePrivateKey, err := term.ReadPassword(int(syscall.Stdin))

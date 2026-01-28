@@ -1,0 +1,9 @@
+{
+  "circuit": "identity",
+  "gnark_version": "v0.11.0",
+  "gnark_crypto_version": "v0.14.0",
+  "curve": "bn254",
+  "scheme": "groth16",
+  "constraint_count": 8814,
+  "generated_at": "2026-01-14T18:26:38+05:30"
+}

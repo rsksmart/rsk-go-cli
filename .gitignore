@@ -1,52 +1,78 @@
-# Binaries
+# Binaries for programs and plugins
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
+
+# Test binary, built with `go test -c`
 *.test
+
+# Output of the go coverage tool
 *.out
-*.o
-
-# macOS system files
-.DS_Store
-.AppleDouble
-.LSOverride
-
-# macOS folder attributes
-Icon?
-._*
-
-# Go build cache and binaries
-/bin/
-/build/
-/dist/
-*.log
-
-# Dependency directories (if vendoring)
-vendor/
+coverage.txt
+*.coverprofile
 
 # Go workspace file
 go.work
-go.work.sum
 
-# Editor/IDE files
-.idea/
+# IDE specific files
 .vscode/
+.idea/
 *.swp
 *.swo
-*.bak
+*~
 
-# dotenv files (if sensitive)
-.env
+# OS specific files
+.DS_Store
+Thumbs.db
 
-# Coverage/test output
-coverage.*
-*.coverprofile
+# Build outputs
+/rsk-zk-cli
+/bin/
+/build/
+/dist/
 
-# Linting reports
-golangci-lint-report.*
+# ZK keys (may be large, regenerate as needed)
+# Uncomment if you don't want to commit demo keys:
+# zk/keys/*/proving.key
+# zk/keys/*/verifying.key
+
+# Example outputs (generated during testing)
+examples/**/*.proof.json
+examples/**/proof.json
+examples/**/*-output.json
+*.proof.json
+
+# Node modules (for contracts)
+contracts/node_modules/
+contracts/cache/
+contracts/artifacts/
+
+# Hardhat files
+contracts/.env
+contracts/coverage/
+contracts/coverage.json
+contracts/typechain/
+contracts/typechain-types/
+
+# Log files
+*.log
+logs/
 
 # Temporary files
+tmp/
+temp/
 *.tmp
-*.temp
+
+# Environment files (may contain secrets)
+.env
+.env.local
+.env.*.local
+
+# Test artifacts
+test/tmp/
+test/output/
+
+# Dependency directories
+vendor/

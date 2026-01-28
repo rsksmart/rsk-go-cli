@@ -1,0 +1,9 @@
+{
+  "circuit": "transfer",
+  "gnark_version": "v0.11.0",
+  "gnark_crypto_version": "v0.14.0",
+  "curve": "bn254",
+  "scheme": "groth16",
+  "constraint_count": 661,
+  "generated_at": "2026-01-14T18:23:37+05:30"
+}

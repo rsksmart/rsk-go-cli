@@ -1,0 +1,20 @@
+{
+  "name": "@rsk-zk-sdk/contracts",
+  "version": "0.1.0",
+  "description": "Smart contracts for RSK ZK SDK - Private Voting System",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "deploy:local": "hardhat run scripts/deploy.js --network rskRegtest",
+    "deploy:testnet": "hardhat run scripts/deploy.js --network rskTestnet",
+    "deploy:mainnet": "hardhat run scripts/deploy.js --network rskMainnet",
+    "clean": "hardhat clean"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.22.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

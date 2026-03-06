@@ -1,0 +1,6 @@
+{
+  "circuit": "identity",
+  "version": "1.0.0",
+  "constraints": 1024,
+  "curve": "bn254"
+}

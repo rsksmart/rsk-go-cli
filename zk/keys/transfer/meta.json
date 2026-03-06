@@ -1,0 +1,6 @@
+{
+  "circuit": "transfer",
+  "version": "1.0.0",
+  "constraints": 2048,
+  "curve": "bn254"
+}

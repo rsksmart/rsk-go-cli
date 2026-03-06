@@ -1,0 +1,5 @@
+{
+  "identitySecret": "secret123",
+  "pathIndices": [0, 1],
+  "pathElements": ["elem1", "elem2"]
+}

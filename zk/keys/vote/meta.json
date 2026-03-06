@@ -1,0 +1,6 @@
+{
+  "circuit": "vote",
+  "version": "1.0.0",
+  "constraints": 1536,
+  "curve": "bn254"
+}
